@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tileguard-py"
+version = "0.1.0"
+description = "Catch silent tiled-inference bugs before they ship."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "newcloud123" }]
+keywords = ["tiling", "inference", "diffusion", "segmentation", "testing"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+torch = ["torch>=2.0"]
+diffusers = ["torch>=2.0", "diffusers>=0.25"]
+
+[project.urls]
+Homepage = "https://github.com/newcloud123/tileguard-py"
+Issues = "https://github.com/newcloud123/tileguard-py/issues"
+
+[project.scripts]
+tileguard = "tileguard.cli:main"
+
+[tool.setuptools]
+packages = ["tileguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
