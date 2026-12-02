@@ -13,10 +13,10 @@ TileGuard is intentionally small. Each release should make one kind of silent in
 
 ## v0.2 - diffusion adapters
 
-- [ ] `DiffusersVAEChecker` for `decode` / `tiled_decode` and `encode` / `tiled_encode`
+- [x] `DiffusersVAEChecker` for `decode` / `tiled_decode` and `encode` / `tiled_encode`
+- [x] Regression fixtures from diffusers#15454 and #15455 (CPU-only, NumPy)
 - [ ] latent-space `output_shape` helper so non-square downsampling is explicit
 - [ ] 3-D grid support for video VAEs
-- [ ] Regression fixtures from diffusers#15454 and #15455
 
 ## v0.3 - vision adapters
 
