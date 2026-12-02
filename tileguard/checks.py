@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from typing import Any, Callable, Iterable, Optional, Tuple
 
 import numpy as np
@@ -10,17 +10,37 @@ import numpy as np
 from .grid import TileRect, TileSpec, coverage_map, normalize_pair
 
 
-def first_tensor(output: Any) -> Any:
-    """Unwrap common model outputs such as diffusers dataclasses/tuples/dicts."""
+def first_tensor(output: Any, _depth: int = 0) -> Any:
+    """Unwrap common model outputs such as diffusers dataclasses/tuples/dicts.
+
+    Handles ``DecoderOutput``/``AutoencoderKLOutput`` style dataclasses, plain
+    dicts with a ``sample`` key, tuples/lists, and ``DiagonalGaussianDistribution``
+    style objects exposing ``sample``/``mode``/``mean``. Recursion is bounded so
+    a self-referential object cannot hang the check.
+    """
+    if _depth > 8:
+        return output
     if isinstance(output, dict):
         if "sample" in output:
-            return output["sample"]
+            return first_tensor(output["sample"], _depth + 1)
         for value in output.values():
             if hasattr(value, "shape") or isinstance(value, (np.ndarray, list, tuple)):
-                return value
+                return first_tensor(value, _depth + 1)
         return output
     if isinstance(output, (tuple, list)):
-        return output[0] if output else output
+        return first_tensor(output[0], _depth + 1) if output else output
+    if is_dataclass(output) and not isinstance(output, type):
+        for name in ("sample", "mean", "mode", "latent_dist", "latents"):
+            if hasattr(output, name):
+                return first_tensor(getattr(output, name), _depth + 1)
+        for f in fields(output):
+            return first_tensor(getattr(output, f.name), _depth + 1)
+    # DiagonalGaussianDistribution-like: sample() is a method, but some expose
+    # .sample/.mode/.mean as attributes. Only unwrap non-callable attributes.
+    for name in ("sample", "mode", "mean"):
+        value = getattr(output, name, None)
+        if value is not None and not callable(value) and hasattr(value, "shape"):
+            return first_tensor(value, _depth + 1)
     return output
 
 
