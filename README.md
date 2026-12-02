@@ -86,11 +86,27 @@ print(report)
 assert report.passed
 ```
 
-For diffusers-style outputs, TileGuard unwraps `(sample,)`, `{"sample": ...}` and objects with a `.sample` attribute before comparing.
+For diffusers-style outputs, TileGuard unwraps `(sample,)`, `{"sample": ...}`, `DecoderOutput`/`AutoencoderKLOutput` dataclasses and `DiagonalGaussianDistribution`-style `.mode` attributes before comparing.
+
+### Diffusers VAE adapter
+
+`DiffusersVAEChecker` compares `encode` vs `tiled_encode` (or `decode` vs `tiled_decode`) on a real VAE. It infers the tile layout from the usual `tile_sample_min_*` / `tile_sample_stride_*` attributes and resolves the sample:latent ratio from `spatial_compression_ratio`, so most diffusers VAEs work without configuration:
+
+```python
+from tileguard import DiffusersVAEChecker
+
+checker = DiffusersVAEChecker(vae)                 # tiny synthetic sample
+enc = checker.check_encode(sample)                 # encode vs tiled_encode
+dec = checker.check_decode(latent)                 # decode vs tiled_decode
+assert enc.passed and dec.passed
+print(enc)  # shape_match, mae, mismatch, covered pixels, seam energy
+```
+
+Both checks catch the two real bugs that motivated this project: #15454 (dropped edge tile → `shape_match=False`) and #15455 (latent/sample space mixup → wrong latent shape). CPU-only regression fixtures (`make_magvit_regression_vae`, `make_refiner_regression_vae`) are bundled so the checks stay fast and dependency-free.
 
 ## Limitations of v1
 
-- No bundled diffusers/Ultralytics adapters yet. Use the generic callable interface now; ready-made adapters are on the roadmap.
+- Ultralytics/supervision adapters are still on the roadmap; the diffusers VAE adapter is available now.
 - `observed_tiles` is optional but strongly recommended. If omitted, TileGuard audits the expected grid only and cannot detect a model that skips tiles.
 - Seam energy is a diagnostic by default; pass `max_seam_energy=...` to make it a hard gate.
 - v1 targets 2-D spatial outputs. Video/latent time axes will be added in 0.2.
@@ -100,7 +116,7 @@ For diffusers-style outputs, TileGuard unwraps `(sample,)`, `{"sample": ...}` an
 See [ROADMAP.md](ROADMAP.md). The short version:
 
 1. `0.1` grid math, coverage, output equivalence, CLI demo.
-2. `0.2` diffusers VAE adapter and 3-D/latent support.
+2. `0.2` diffusers VAE adapter (done) and 3-D/latent support.
 3. `0.3` Ultralytics / supervision slicing adapters.
 4. `0.4` batch invariance and backend parity checks, CI badge.
 
