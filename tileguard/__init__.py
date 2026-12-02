@@ -11,9 +11,10 @@ from .checks import (
     seam_energy,
     to_numpy,
 )
+from .diffusers_adapter import DiffusersVAEChecker, VAEConfig, infer_vae_config
 from .grid import TileRect, TileSpec, coverage_map
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ComparisonReport",
@@ -21,6 +22,9 @@ __all__ = [
     "TilingReport",
     "TileRect",
     "TileSpec",
+    "DiffusersVAEChecker",
+    "VAEConfig",
+    "infer_vae_config",
     "audit_coverage",
     "check_tiling",
     "compare_outputs",
